@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 퍽퍽 SUMO: 연쇄 돌진 | v1.0.2 | 변경 내역은 스크립트 맨 위 -->
+<!-- 퍽퍽 SUMO: 연쇄 돌진 | v1.0.3 | 변경 내역은 스크립트 맨 위 -->
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>퍽퍽 SUMO</title>
@@ -83,13 +83,14 @@ button:focus-visible{outline:3px solid #1f6fe0;outline-offset:3px}
 <div id="dbg"></div>
 <script>
 /* 퍽퍽 SUMO: 연쇄 돌진 — 변경 내역
+ v1.0.3 (2027-01-01) 전투 110초에 화면이 멈추던 문제 수정(SU-022), 오류가 나도 게임이 멈추지 않게 함, 손가락 뗌을 놓쳐도 다음 터치가 됨(SU-023)
  v1.0.2 (2027-01-01) ChatGPT 재검사 반영(SU-019~021): 등장 자리가 두 번 바뀔 때도 예고, 조준선의 무적·기둥 시간 한 걸음 오차
  v1.0.1 (2027-01-01) ChatGPT QA 반영(SU-001~017): 자리가 없을 때 라운드가 멈추던 문제, 조준선과 실제 돌진이 다른 경우 3가지, 충전 키, 디버그 상태가 다음 판에 남던 문제
  v1.0.0 (2026-12-31) 상용 버전. 그림·소리·화면을 새로 만들고, 준비 시간 단축, 새 적을 하나씩 소개, 꼬마 떼(5·15·25라운드…)와 대장(10라운드마다),
         라운드가 올라갈수록 어려워지는 곡선, 실제로 멈출 자리까지 보여 주는 조준선, 도감·계급·첫 판 안내, 최적화
  v0.5 이하: 프로토타입 */
 'use strict';
-const VER='1.0.2';
+const VER='1.0.3';
 
 const CONFIG={W:450,H:800,hz:60,cx:225,cy:399,R:176,playerR:18,playerM:1.4,hp:3,limit:150,maxPlayTime:300,timeNormal:1,timeChain:3,timeFlash:.9,rampWaves:28,rampLate:.40,lateWaves:45,kickRamp:.7,flow:{first:1.7,next:1.25,fresh:1.9,bossPrep:2.2,show:.85,counts:[[1,1],[2,2],[6,3],[14,4],[26,5],[44,6]],boss:10,swarm:5,swarmN:[5,6,7],bossHeal:1,bossFull:500},maxVelocity:820,playerDrag:3.45,enemyDrag:2.45,restDrag:4.0,dashMin:280,dashMax:575,dashTime:.34,missCd:1,hitCd:.25,buffer:.13,dragMax:118,deadzone:8,tapPower:.35,minHit:90,minApproach:70,minEnemyHit:100,kick:180,chainKick:110,chainImpact:85,tagTime:2.8,restitution:.92,comboTime:2.25,comboMax:5,comboKick:.12,comboScore:.35,chainScore:1.55,chainBonus:100,edgeBonus:1.3,edgeThreshold:130,spawnRetry:.10,spawnPad:17,spawnGap:9,spawnPlayerGap:45,spawnRotations:48,spawnRest:.46,spawnStagger:.33,respawnSafe:1.1,respawnClear:74,playerHitCd:.7,hitStop:.032,chainHitStop:.06,botThink:.055,noviceMin:.10,noviceMax:.40,noviceErr:.62,botDirs:12,botPowers:[.22,.65,1],botSim:.90,enemyEdgePad:4,enemyWaitSpeed:60,enemyMaxRamp:1.68,enemyRestMin:.46,firstR:82,stagePair:2,stageTriple:3,firstTime:0,stageBonus:100,terrain:{first:16,warn:1.15,life:6.5,fade:1.0,gap:2.0,busyAt:26,max:2,clearance:17,playerGap:32,edge:16,spawnR:[70,100,128],angles:16,breakSpeed:165,breakRetention:.78,bounce:.93,padKick:175,padMin:45,bonus:50,types:{reflect:{name:'반사벽',color:'#74d8e1',r:18,icon:'↪'},crystal:{name:'균열벽',color:'#ffc977',r:20,icon:'▧'},pad:{name:'가속판',color:'#9eeb9b',r:24,icon:'➤'}}},surface:{first:44,period:17,warn:1.8,zoneFirst:28,zonePeriod:12,zoneWarn:1.0,zoneLife:9.2,zoneR:53,zoneOffsets:[64,96],dragMin:.62,dragMax:1.56,powerMin:.74,powerMax:1.34,types:{plain:{name:'일반',color:'#89a3b9',drag:1,power:1,zoneDrag:1,zonePower:1},ice:{name:'빙판',color:'#70c8f5',drag:.83,power:1,zoneDrag:.73,zonePower:1},grip:{name:'고마찰',color:'#dbaa75',drag:1.22,power:1,zoneDrag:1.30,zonePower:1},power:{name:'강화',color:'#efca67',drag:1,power:1.12,zoneDrag:1,zonePower:1.20},weak:{name:'약화',color:'#b794e4',drag:1,power:.88,zoneDrag:1,zonePower:.80}}},special:{bankSpeed:445,bankSamples:11,bankError:38,crusherSpeed:410,crusherRange:155,riderRange:150,stepAngle:1.25,stepSecond:.40,recoilSpeed:235,recoilWind:.35,pulseR:85,pulseKick:162,pulseWind:.78,allyNear:100,pincerDist:80,escortDist:54,relayRange:140,relayKick:90,relayTime:.40,trackLock:.29,edgePower:1.20,edgeGuard:118,allyGuardMass:1.7,allyGuardKick:.66,glideDrag:.84,postBrake:.09,followWind:.36,guardWindMass:1.7,guardWindKick:.63,revengeDelay:.24,pulseDelay:.85,extraLock:.22,backGuardMass:1.7,lastStandSpeed:1.18,relayChainTime:.5},pattern:{lead:.30,leadMax:55,flankAngle:.58,zigAngle:.55,feintAngle:.72,feintPart:.52,feintReal:.72,guardMass:2.0,guardKick:.56,guardFacing:.72,anchorMass:2.1,anchorKick:.50,lureRange:92,lureAngle:.25,secondWind:.34,secondPower:.85,brakeDamp:.24,watchRange:130,watchPeriod:.18,punishRange:135,fuseRange:108,fuseTime:1.05,mineTime:.85,blastR:104,burstR:116,blastKick:245,postR:15,postLife:6.2,postMax:3,postGap:14,postPlayerGap:47,postEnemyGap:13,postPlaceR:[70,105,130],postPlaceSteps:16,rallyRadius:165,rallyTime:.38,restScale:.94},categories:[
  {name:'공격',icon:'▲',color:'#f37379',keys:['normal','lead','feint']},
@@ -554,7 +555,7 @@ function meet(k){if(cheat||dex.has(k))return false;dex.add(k);newDex.push(k);sav
 let tip=null,card=null;
 function say(id,title,text,sec=4){if(id&&id!=='aim'&&coach[id])return;if(id&&id!=='aim'){if(cheat)return;coach[id]=1;save(KEY.coach,coach)}tip={icon:'player',title,text,t:sec,id}}
 function show(kind,sec=3.2){const q=C.types[kind],m=MAPS.find(m=>m[0]===kind);card={icon:kind,title:q?q.name:m[1],text:q?q.hint:m[2],t:sec}}
-function strip(){let c=tip||card;if(!c&&g&&g.es.length){const f=g.fieldPending||(g.field!=='plain'?g.field:'');if(f){const m=MAPS.find(m=>m[0]===f);c={icon:f,title:(g.fieldPending?'곧 ':'')+m[1],text:m[2]}}}
+function strip(){let c=tip||card;if(!c&&g&&g.es.length){const f=[g.fieldPending,g.field].find(k=>k&&k!=='plain');if(f){const m=MAPS.find(m=>m[0]===f);c={icon:f,title:(f===g.fieldPending?'곧 ':'')+m[1],text:m[2]}}}
  const key=c?c.icon+c.title+c.text:'';if(HV.get('strip')===key)return;HV.set('strip',key);const e=$('strip');e.classList.toggle('on',!!c);if(!c)return;e.querySelector('b').textContent=c.title;e.querySelector('span').textContent=c.text;face(e.querySelector('canvas'),c.icon,c.icon==='player'?'joy':'mad',1)}
 function face(cv,k,pose,seen){const n=Math.round((cv.clientWidth||50)*Math.min(devicePixelRatio||1,2));cv.width=cv.height=n;const c=cv.getContext('2d');c.translate(n/2,n*.56);
  if(!seen){arc(c,0,0,n*.32,'#b99b69');c.fillStyle='#e2cb9d';c.font=`${n*.4}px "Black Han Sans",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('?',0,n*.02);return}
@@ -646,23 +647,27 @@ function draw(){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,fx.width,fx.height);
  if(boxes){arc(c,C.cx,C.cy,C.R,null,'#f0f',1);for(const e of[g.p,...g.es,...g.posts,...g.terrain])arc(c,e.x,e.y,e.r,null,'#f0f',1.2)}}
 function hero(){const h=$('hero'),w=h.clientWidth,k=h.clientHeight;if(!w||!k)return;const q=Math.min(devicePixelRatio||1,2),u=Math.min(w/3.7,k/2.95);[['h1','player','mad',1,w/2-u*.78,k/2+u*.12],['h2','heavy','hit',.92,w/2+u*.95,k/2+u*.18],['h3','fuse','hit',.6,w/2+u*1.42,k/2-u*.92]].forEach(([id,kind,pose,s,x,y])=>{const v=$(id),r=u*s*.74,n=r*3.3;v.width=v.height=Math.ceil(n*q);v.style.cssText=`width:${n}px;height:${n}px;left:${x-n/2}px;top:${y-n/2}px`;const z=v.getContext('2d');z.scale(q,q);z.translate(n/2,n/2);z.fillStyle='#7a120c55';z.beginPath();z.ellipse(0,r*1.02,r*.9,r*.24,0,0,TAU);z.fill();z.scale(r,r);wrestler(z,kind,pose,r)})}
 /* ── 진행 ── */
-function world(d){for(const e of[g.p,...g.es]){e.px=e.x;e.py=e.y}step(g,d,effect);for(const e of[g.p,...g.es])if(e.px===undefined||Math.abs(e.x-e.px)+Math.abs(e.y-e.py)>40){e.px=e.x;e.py=e.y}}
+function world(d){for(const e of[g.p,...g.es]){e.px=e.x;e.py=e.y}step(g,d,fxSafe);for(const e of[g.p,...g.es])if(e.px===undefined||Math.abs(e.x-e.px)+Math.abs(e.y-e.py)>40){e.px=e.x;e.py=e.y}}
 const age=(a,d)=>{let n=0;for(const z of a)if((z.t-=d)>0)a[n++]=z;a.length=n};
-function loop(now){raf=0;if(!running())return;const raw=last?(now-last)/1000:0,real=Math.min(.1,raw);last=now;if(real)fps+=(1/real-fps)*.05;let d=real;
+// 한 곳에서 오류가 나도 다음 화면은 계속 이어간다. 오류는 종류마다 한 번 콘솔에 남긴다
+const seenErr=new Set();function guardRun(f,...a){try{return f(...a)}catch(e){const k=f.name+e.message;if(!seenErr.has(k)){seenErr.add(k);console.error('SUMO 오류',VER,f.name,g&&{seed:g.seed,t:g.t,wave:g.wave},e)}}}
+const fxSafe=(k,e,n)=>guardRun(effect,k,e,n);
+function loop(now){raf=0;if(!running())return;guardRun(tick,now);if(!raf&&running())raf=requestAnimationFrame(loop)}
+function tick(now){const raw=last?(now-last)/1000:0,real=Math.min(.1,raw);last=now;if(real)fps+=(1/real-fps)*.05;let d=real;
  if(slow>0){slow=Math.max(0,slow-real);d*=.38+.62*(1-Math.min(1,slow/.3))}
  if(state==='play'){turn(real);if(!hold){if(freeze>0)freeze=Math.max(0,freeze-real);else{acc+=d*speed;while(acc>=dt){acc-=dt;world(dt);if(g.done){acc=dt;state='end';endT=.95;clearInput();keep();break}if(freeze>0){acc=Math.min(acc,dt*.99);break}}AL=acc/dt}}
   if(g.dashT>0&&len(g.p.vx,g.p.vy)>110)trail.push({x:px(g.p),y:py(g.p),t:.2});if(trail.length>16)trail.shift();music(g.wave%C.flow.boss===0&&g.wave>0&&g.es.length||g.deadline-g.t<15);
   if(real>0&&!slow&&!freeze&&raw<.25){perf[0]+=real;perf[1]++;if(perf[1]>=150){const a=perf[0]/perf[1];perf=[0,0];if(a>.0225&&Q>.55)low=true}}if(low&&!g.es.length&&g.spawn>.5){low=false;Q=Math.max(.55,Q*.8);layout()}}
  else if((endT-=real)<=0){over();draw();return}
  shake=Math.max(0,shake-real);deny=Math.max(0,deny-real);age(parts,d);for(const z of parts){z.x+=z.vx*d;z.y+=z.vy*d;const f=Math.exp(-3*d);z.vx*=f;z.vy*=f}age(rings,d);for(const z of rings)if(!z.star)z.r+=z.v*d;age(msgs,d);for(const m of msgs)m.y-=24*d;age(ghosts,d);for(const z of ghosts){z.x+=z.vx*d;z.y+=z.vy*d}age(trail,d);age(names,d);if(tip&&(tip.t-=real)<=0)tip=null;if(!tip&&card&&(card.t-=real)<=0)card=null;
- hud();draw();if(dbg)dbgText();raf=requestAnimationFrame(loop)}
+ guardRun(hud);guardRun(draw);if(dbg)dbgText()}
 let low=false;
 /* ── 입력 ── */
 function dragAim(d){const x=d.sx-d.x,y=d.sy-d.y,r=len(x,y);return r<C.deadzone?{a:aimAt(d,g.p),p:C.tapPower}:{a:Math.atan2(y,x),p:clamp(r/C.dragMax,0,1)}}
 const at=e=>({x:(e.clientX-OX)/ZM,y:(e.clientY-OY)/ZM});
 function clearInput(){drag=null;keys.clear();charge=0;if(g)g.nextInput=null}
-function fire(a,p){aim=a;if(!g.es.length){play('locked');return}request(g,a,p,effect)}
-fx.addEventListener('pointerdown',e=>{e.preventDefault();audioOn();if(state!=='play'||paused||drag||e.button>0||g.bot)return;const z=at(e);charge=0;keys.clear();drag={id:e.pointerId,sx:z.x,sy:z.y,x:z.x,y:z.y};try{fx.setPointerCapture(e.pointerId)}catch{}});
+function fire(a,p){aim=a;if(!g.es.length){play('locked');return}request(g,a,p,fxSafe)}
+fx.addEventListener('pointerdown',e=>{e.preventDefault();audioOn();if(state!=='play'||paused||drag&&!e.isPrimary||e.button>0||g.bot)return;const z=at(e);charge=0;keys.clear();drag={id:e.pointerId,sx:z.x,sy:z.y,x:z.x,y:z.y};try{fx.setPointerCapture(e.pointerId)}catch{}});
 fx.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId)Object.assign(drag,at(e))});
 fx.addEventListener('pointerup',e=>{if(drag?.id!==e.pointerId)return;Object.assign(drag,at(e));const q=dragAim(drag);drag=null;if(state==='play'&&!paused)fire(q.a,q.p)});
 for(const t of['pointercancel','lostpointercapture'])fx.addEventListener(t,e=>{if(drag?.id===e.pointerId)drag=null});
